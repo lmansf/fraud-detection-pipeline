@@ -1,6 +1,6 @@
 # Data Generation
 
-> Draft. Both order types come from `generator/order_generator.py`. Fill in each section as the generator grows.
+> Both order types come from `generator/order_generator.py`. The generator ran from Oct 14 to Nov 23, 2026; the project is now retired.
 
 ## Normal Order Generator
 
@@ -8,9 +8,9 @@
 
 Generates synthetic legitimate orders.
 
-- **Parameters:** TODO (for example: number of orders, date range, random seed)
-- **Distributions and assumptions:** TODO
-- **Output:** TODO
+- **Parameters:** `--window-minutes` (default 60), `--orders-per-hour` (default 120), `--seed` (blank gives a different run each time), `--dry-run`.
+- **Distributions and assumptions:** guests come from `data/seed/real_customers.csv` and buy day tickets for their party, sometimes annual passes or an event night, with occasional add-ons (see Products below).
+- **Output:** rows in `raw_transactions`, `raw_fraud_decisions`, `raw_checkout_responses` and `raw_fraud_truth`, written in one transaction.
 
 ## Fraud Order Generator
 
@@ -18,14 +18,20 @@ Generates synthetic legitimate orders.
 
 Generates synthetic fraudulent orders.
 
-- **Parameters:** TODO
-- **Fraud patterns modeled:** TODO. Document each pattern the generator simulates, for example:
+- **Parameters:** `--fraud-share` (default 0.03) sets the target share of orders that are fraud. Each fraud episode plays out over a few minutes, like a real attack.
+- **Fraud patterns modeled** (share of episodes in brackets):
 
-  | Pattern | Description | Signals it produces |
-  | --- | --- | --- |
-  | TODO | | |
+  | Pattern | What the generator does |
+  | --- | --- |
+  | Card testing (25%) | One device tries 5 to 12 different stolen cards on the store's three cheapest items, 15 to 90 seconds apart, as a guest checkout |
+  | Stolen-card resale (25%) | One or two bulk orders of 6 to 16 day tickets for a peak date, sometimes with event tickets |
+  | Gift-card cash-out (20%) | One to three orders of the largest gift cards, sent to throwaway email addresses |
+  | Account takeover (15%) | A real guest's account, on a new device and location, buys the dearest gift card, annual passes or bulk tickets |
+  | Fraud ring (15%) | Three to six members of one ring buy 4 to 8 peak-date tickets each, minutes apart |
 
-- **Output:** TODO
+  A pattern whose products the store doesn't sell is switched off for that run and named in the log.
+
+- **Output:** the same four raw tables; the pattern and true label go to `raw_fraud_truth`.
 
 ## Products
 
@@ -39,12 +45,8 @@ Every cart line comes from the real Owl Park Shopify catalog in `data/seed/shopi
 
 ## Order schema
 
-Both generators should produce records with the same fields.
-
-| Field | Type | Description |
-| --- | --- | --- |
-| TODO | | |
+Normal and fraud orders share one schema: the columns of the four raw tables in `sql/001_raw_tables.sql`.
 
 ## Reproducibility
 
-TODO: describe how random seeds are set so a dataset can be regenerated exactly.
+Pass `--seed N` to make a run repeatable: the generator uses one `random.Random(N)` for every draw. With no seed, each run is different.

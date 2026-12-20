@@ -1,10 +1,10 @@
 # Contributing
 
-> Draft.
+> The project is retired (Oct 14 to Nov 23, 2026); these notes are kept for anyone running the generator again.
 
 ## Environment setup
 
-TODO: Python version, dependency install command, and virtual environment instructions.
+Python 3 and `pip install psycopg2-binary` (in a virtual environment if you like). `--dry-run` needs no database.
 
 ## Working with notebooks
 
@@ -13,7 +13,7 @@ TODO: Python version, dependency install command, and virtual environment instru
 
 ## Generated data
 
-TODO: decide where generated datasets live and whether they are committed or ignored with `.gitignore`.
+Generated orders live in the Supabase raw tables, not in git. Only the seed CSVs under `data/seed/` are committed.
 
 ## Documentation
 

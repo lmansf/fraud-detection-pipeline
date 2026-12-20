@@ -1,8 +1,25 @@
 # Fraud Detection Pipeline
 
-A pipeline for generating synthetic e-commerce order data, both legitimate and fraudulent, and using it to build and evaluate fraud detection. It runs on Supabase (Postgres): a scheduled Python generator simulates Owl Park webstore checkouts, scores each one with a placeholder rules model, and writes four raw tables to Supabase in one transaction.
+A pipeline that generated synthetic Owl Park webstore checkouts, both legitimate and fraudulent, scored each one for fraud as it landed, and stored everything in Supabase (Postgres) so detection could be measured against an answer key.
 
-> **Status:** early development. The scheduled generator and the raw table DDL are in place. Items marked `TODO` are still to be decided or built.
+> **Status: retired.** The pipeline ran from **October 14 to November 23, 2026** (the first and last checkouts in `raw_transactions`) and is no longer generating orders. Its final published numbers, from the November 15 snapshot, are on [loganmansfield.org/live](https://loganmansfield.org/live).
+
+## What it did
+
+- **Generated checkouts.** `generator/order_generator.py` played out windows of webstore traffic: normal guests plus five fraud patterns (card testing, stolen-card resale, gift-card cash-out, account takeover and fraud rings), at about 3% fraud.
+- **Scored them with rules (chapter one).** Each checkout was scored in time order by hand-weighted rules (`rules-v0`, in the same script) that give reason codes, with a 150 ms timeout that fails open so a real guest is never left waiting. Over the last 30 published days the rules flagged about half the fraud and declined no legitimate orders.
+- **Scored them with a real-time model (chapter two).** From November 14 a separate real-time model scored every checkout as it arrived and logged its fraud probability and scoring time to its own table (`realtime_fraud_audit`), beside the rules. In its first 24 hours live it caught 110 of 111 fraudulent orders, where the rules caught 52, at a cost of 25 good orders flagged out of 1,964.
+- **Kept the answer key.** The true label for every order sits in `raw_fraud_truth`, with the date it would become known, the way a chargeback arrives weeks later.
+
+## What is in this repo, and what isn't
+
+| Part | In this repo? |
+| --- | --- |
+| Checkout generator and the `rules-v0` scorer | Yes: `generator/order_generator.py` |
+| Shopify catalog sync and seed customer pools | Yes: `generator/sync_shopify_catalog.py`, `data/seed/` |
+| Raw table definitions | Yes: `sql/001_raw_tables.sql` |
+| Real-time model code and its orchestration | No, not published here |
+| Aggregated results | On [loganmansfield.org/live](https://loganmansfield.org/live); the read-only query that built them is in the portfolio repo (`scripts/fraud-snapshot.sql`) |
 
 ## Repository layout
 
@@ -24,7 +41,7 @@ A pipeline for generating synthetic e-commerce order data, both legitimate and f
 
 ### Prerequisites
 
-- Python 3 *(TODO: pin the version)*
+- Python 3
 - `psycopg2-binary`
 - A Supabase project with the tables from `sql/001_raw_tables.sql`
 
@@ -56,11 +73,11 @@ python generator/sync_shopify_catalog.py
 
 `--from-json products.json` builds the file from a saved Admin GraphQL `products` response instead. Only `ACTIVE` products are sold by the generator.
 
-## Roadmap
+## Timeline
 
-- [x] Scheduled order generator writing to Supabase
-- [ ] Define a shared order schema
-- [ ] Combine and label the datasets
-- [ ] Feature engineering
-- [ ] Model training and evaluation
-- [ ] Scoring and inference
+- **Oct 9 to 11, 2026:** documentation scaffold, seed catalog and customers, first generator notebooks.
+- **Oct 14:** first checkout written to Supabase.
+- **Nov 5:** the generator moved to Supabase only.
+- **Nov 14:** orders switched to the real Owl Park Shopify catalog; the real-time model started scoring live beside the rules.
+- **Nov 15:** last daily snapshot published to the portfolio site.
+- **Nov 23:** last checkout; the project was retired.
